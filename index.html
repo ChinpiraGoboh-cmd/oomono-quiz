@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>オオモノシャケ診断</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    @font-face {
+      font-family: 'Keifont';
+      src: url('keifont.ttf') format('truetype');
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      background: #f5f2ee;
+      color: #222;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 640px;
+      width: 100%;
+    }
+
+    h1 {
+      font-family: 'Keifont', sans-serif;
+      text-align: center;
+      font-size: clamp(1.4rem, 6vw, 2.4rem);
+      margin-bottom: 8px;
+      color: #ff7043;
+      white-space: nowrap;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #888;
+      margin-bottom: 40px;
+      font-size: 0.9rem;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 32px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+      border: 1px solid #e0d8d0;
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: #e0d8d0;
+      border-radius: 3px;
+      margin-bottom: 28px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ff7043, #ff9800);
+      border-radius: 3px;
+      transition: width 0.4s ease;
+    }
+
+    .question-num {
+      font-size: 0.8rem;
+      color: #ff9800;
+      margin-bottom: 10px;
+      font-weight: bold;
+      letter-spacing: 0.05em;
+    }
+
+    .question-text {
+      font-size: 1.2rem;
+      line-height: 1.6;
+      margin-bottom: 28px;
+      font-weight: bold;
+    }
+
+    .choices {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .choice-btn {
+      background: #f0ece8;
+      border: 2px solid transparent;
+      border-radius: 10px;
+      padding: 14px 18px;
+      color: #222;
+      font-size: 1rem;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+      line-height: 1.4;
+    }
+
+    .choice-btn:hover {
+      background: #e5dfd8;
+      transform: translateX(4px);
+    }
+
+    /* Result */
+    .result-card {
+      text-align: center;
+    }
+
+    .result-emoji {
+      font-size: 6rem;
+      margin-bottom: 16px;
+      display: block;
+      animation: pop 0.5s ease;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0); }
+      70% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+
+    .result-name {
+      font-family: 'Keifont', sans-serif;
+      font-size: 2.4rem;
+      color: #ff7043;
+      margin-bottom: 8px;
+    }
+
+    .result-en {
+      font-size: 0.9rem;
+      color: #888;
+      margin-bottom: 20px;
+    }
+
+    .result-desc {
+      font-size: 1rem;
+      line-height: 1.7;
+      color: #444;
+      background: #f0ece8;
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 24px;
+      text-align: left;
+    }
+
+    .result-traits {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+
+    .trait-tag {
+      background: #ff7043;
+      color: #fff;
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 0.85rem;
+      font-weight: bold;
+    }
+
+    .result-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .retry-btn {
+      background: linear-gradient(135deg, #ff7043, #ff9800);
+      border: none;
+      border-radius: 10px;
+      padding: 14px 40px;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      width: 100%;
+      max-width: 280px;
+    }
+
+    .retry-btn:hover { opacity: 0.85; }
+
+.x-btn {
+      background: #000;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 40px;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      width: 100%;
+      max-width: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .x-btn:hover { opacity: 0.8; }
+
+    /* Start screen */
+    .start-screen {
+      text-align: center;
+    }
+
+    .start-screen p {
+      color: #666;
+      line-height: 1.7;
+      margin-bottom: 28px;
+    }
+
+    .start-btn {
+      background: linear-gradient(135deg, #ff7043, #ff9800);
+      border: none;
+      border-radius: 10px;
+      padding: 16px 48px;
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s, opacity 0.2s;
+    }
+
+    .start-btn:hover { transform: scale(1.05); opacity: 0.9; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1><img src="タイトル魚.PNG" style="height:2.2rem;vertical-align:middle;margin-right:8px;"> オオモノシャケ診断</h1>
+  <p class="subtitle">あなたはどのオオモノシャケ？</p>
+
+  <div class="card" id="app"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    text: "友達との約束、集合時間の何分前に着く？",
+    choices: [
+      { text: "10分前着。遅刻するやつは人にあらず", scores: { bakudan: 2, flyfish: 1 } },
+      { text: "毎回10分遅れ。でも遅刻はしてないと思っている", scores: { tower: 2, maws: 1 } },
+      { text: "30分前に着いてカフェで時間を潰す謎の習慣がある", scores: { teppan: 2, tekkyu: 1 } },
+      { text: "当日「今起きた」を送る側の人間", scores: { drizzler: 2, diver: 1 } },
+    ]
+  },
+  {
+    text: "初対面の人と会ったとき、まず何をする？",
+    choices: [
+      { text: "共通の話題を全力で探す", scores: { nabebuta: 2, tekkyu: 1 } },
+      { text: "沈黙が怖いのでひたすら喋る", scores: { diver: 2, tower: 1 } },
+      { text: "とりあえず笑顔を装備する、中身は空っぽ", scores: { drizzler: 2, flyfish: 1 } },
+      { text: "存在を消す、できれば透明になりたい", scores: { maws: 2, hashira: 1 } },
+    ]
+  },
+  {
+    text: "喧嘩したとき、どのタイプ？",
+    choices: [
+      { text: "瞬間的に爆発して、5分後にはケロッとしてる", scores: { bakudan: 2, teppan: 1 } },
+      { text: "相手が謝ってくるまで無視する", scores: { flyfish: 2, nabebuta: 1 } },
+      { text: "何も言わないが3年は根に持つ", scores: { hebi: 2, tower: 1 } },
+      { text: "そもそも喧嘩になる前に全部譲る", scores: { hashira: 2, tekkyu: 1 } },
+    ]
+  },
+  {
+    text: "写真を撮るとき、どこにいる？",
+    choices: [
+      { text: "真ん中で一番目立つところ", scores: { nabebuta: 2, teppan: 1 } },
+      { text: "端っこにいつの間にか写ってる", scores: { hebi: 2, maws: 1 } },
+      { text: "撮る側に回る", scores: { tekkyu: 2, bakudan: 1 } },
+      { text: "一番前で寝転んでいる", scores: { diver: 2, drizzler: 1 } },
+    ]
+  },
+  {
+    text: "人気店に行ったら行列ができてた。どうする？",
+    choices: [
+      { text: "並ぶ、絶対食べるまで帰らない", scores: { teppan: 2, hebi: 1 } },
+      { text: "見た瞬間に帰る、迷いゼロ", scores: { tower: 2, drizzler: 1 } },
+      { text: "とりあえず列の長さを偵察してから考える", scores: { flyfish: 2, hashira: 1 } },
+      { text: "サメライドで突っ込む", scores: { diver: 2, bakudan: 1 } },
+    ]
+  },
+  {
+    text: "超能力が一つ使えるとしたら？",
+    choices: [
+      { text: "瞬間移動、どこでも行ける", scores: { diver: 2, teppan: 1 } },
+      { text: "舞空術、空を自由に飛びたい", scores: { drizzler: 2, hashira: 1 } },
+      { text: "記憶消去、使いたい相手がいる", scores: { hebi: 2, maws: 1 } },
+      { text: "透明人間、理由は言わない", scores: { tekkyu: 2, flyfish: 1 } },
+    ]
+  },
+  {
+    text: "飲食店でメニューを決めるときは？",
+    choices: [
+      { text: "秒で決まる、いつも同じもの", scores: { teppan: 2, bakudan: 1 } },
+      { text: "全部見てから決める、けっこうかかる", scores: { flyfish: 2, tower: 1 } },
+      { text: "迷ったら相手に頼ませてちょっともらう", scores: { nabebuta: 2, maws: 1 } },
+      { text: "隣の人のを見て「それください」と言う", scores: { hashira: 2, hebi: 1 } },
+    ]
+  },
+  {
+    text: "誰かの秘密を打ち明けられた。どうする？",
+    choices: [
+      { text: "絶対に守る、墓場まで持っていく", scores: { tekkyu: 2, nabebuta: 1 } },
+      { text: "「絶対内緒だよ」と言いながら人に言っちゃう", scores: { tower: 2, diver: 1 } },
+      { text: "弱みとして受け取った。ありがとう", scores: { hebi: 2, flyfish: 1 } },
+      { text: "秘密を話されること自体が少ない", scores: { maws: 2, drizzler: 1 } },
+    ]
+  },
+  {
+    text: "自分のスマホのアプリ、どんな状態？",
+    choices: [
+      { text: "整理されてる、フォルダ分けも完璧", scores: { nabebuta: 2, bakudan: 1 } },
+      { text: "カオス、でも本人はわかってる", scores: { teppan: 2, tower: 1 } },
+      { text: "同色でアプリを固めてるアーティストタイプ", scores: { diver: 2, drizzler: 1 } },
+      { text: "ほとんど使ってないアプリだらけ", scores: { hashira: 2, maws: 1 } },
+    ]
+  },
+  {
+    text: "やらないといけないことがある。どうする？",
+    choices: [
+      { text: "締め切りギリギリまで動けない", scores: { hebi: 2, maws: 1 } },
+      { text: "早めに終わらせないと落ち着かない", scores: { bakudan: 2, tekkyu: 1 } },
+      { text: "なぜか部屋の掃除から始めちゃう", scores: { tower: 2, nabebuta: 1 } },
+      { text: "やる気スイッチを探し続けて1日が終わる", scores: { hashira: 2, drizzler: 1 } },
+    ]
+  },
+];
+
+const results = {
+  tower: {
+    name: "タワー",
+    en: "Big Shot",
+    emoji: "💣",
+    image: "タワー.PNG",
+    desc: "変化が苦手で自分の安全圏に留まり続けるタイプ。でも全体を見渡す視野の広さがあり、誰よりも状況を把握している。行動力はないけど分析力は高い、参謀タイプ。",
+    traits: ["安全圏から動かない", "視野が広い", "分析力高い", "参謀タイプ"]
+  },
+  hebi: {
+    name: "ヘビ",
+    en: "Steel Eel",
+    emoji: "🐍",
+    image: "ヘビ.PNG",
+    desc: "気づいたら後ろにいる、無言のプレッシャーが半端ないタイプ。一度ターゲットを決めたらどこまでも追いかける執念の持ち主。表には出さないが、内側でじわじわと熱を溜めている苦労人でもある。",
+    traits: ["執念", "無言の圧", "持久型", "苦労人"]
+  },
+  flyfish: {
+    name: "カタパッド",
+    en: "Flyfish",
+    emoji: "🚀",
+    image: "カタパッド.PNG",
+    desc: "選ばれしエリートという自覚があり、常に隙のない完璧主義。マルチタスクをこなすスペックの高さと冷静なバランス感覚が武器。外側が完璧なぶん内側の弱さを突かれるともろい、意外と繊細な一面も。",
+    traits: ["エリート意識", "完璧主義", "マルチタスク", "外剛内柔"]
+  },
+  drizzler: {
+    name: "コウモリ",
+    en: "Drizzler",
+    emoji: "🦇",
+    image: "コウモリ.PNG",
+    desc: "群れるのが苦手な一匹狼で、気ままにあちこち飛び回るマイペースタイプ。普段はクールな装甲で本音を隠しているが、全力を出した瞬間だけ素が出る。自分のやり方が裏目に出ることもあるが、それすらも意に介さない自由人。",
+    traits: ["一匹狼", "本音を見せない", "マイペース", "自由奔放"]
+  },
+  maws: {
+    name: "モグラ",
+    en: "Maws",
+    emoji: "🦷",
+    image: "モグラ.PNG",
+    desc: "普段はおとなしくて目立たないのに、好きなものの話になると急に目の色が変わるタイプ。欲しいものは全部手に入れたい貪欲さを内に秘めている。打たれ弱いくせに弱点を悟られないよう普段からひっそり生きている。",
+    traits: ["引っ込み思案", "実は貪欲", "スイッチが入ると別人", "打たれ弱い"]
+  },
+  teppan: {
+    name: "テッパン",
+    en: "Scrapper",
+    emoji: "🛡️",
+    image: "テッパン.PNG",
+    desc: "ガードが固くて心を開くのに時間がかかるタイプ。でも一度壊れても黙って立て直す、諦めない根性の持ち主。実はひそかに憧れられている存在で、正面突破しか知らないまっすぐさが魅力。",
+    traits: ["ガード固め", "諦めない", "実用主義", "実はモテる"]
+  },
+  bakudan: {
+    name: "バクダン",
+    en: "Steelhead",
+    emoji: "💥",
+    image: "バクダン.PNG",
+    desc: "どっしりと構えて簡単にはへこたれない打たれ強さの持ち主。隊長格のリーダー気質で仲間からの信頼も厚い。普段は静かでも内側でじわじわエネルギーを蓄えている、ストイックな努力家。",
+    traits: ["リーダー気質", "打たれ強い", "溜め込み型", "ストイック"]
+  },
+  hashira: {
+    name: "ハシラ",
+    en: "Stinger",
+    emoji: "🪣",
+    image: "ハシラ.PNG",
+    desc: "仲間のことを誰よりも気にかけているが、自分では動けないので結局人任せになってしまうタイプ。応援はするけど一緒に動くのは苦手な、やさしいけどちょっとずるいところもある。",
+    traits: ["仲間思い", "応援団タイプ", "人任せ", "行動力ゼロ"]
+  },
+  diver: {
+    name: "ダイバー",
+    en: "Flipper-Flopper",
+    emoji: "🏊",
+    image: "ダイバー.PNG",
+    desc: "戦いの成果よりも飛び込みの美しさにこだわる、我が道を行くタイプ。結果より過程、効率より美意識を優先する。自分の世界を大切にするロマンチストで、そのスタイルは絶対に曲げない。",
+    traits: ["美意識高い", "こだわりが強い", "マイペース", "ロマンチスト"]
+  },
+  nabebuta: {
+    name: "ナベブタ",
+    en: "Slammin' Lid",
+    emoji: "🍳",
+    image: "ナベブタ.PNG",
+    desc: "普段は派手なことをしない経験豊富ないぶし銀タイプ。でもいざというときは体を張って仲間を守る頼もしい存在。自然とみんなから頼られることが多く、いるだけで場の空気が落ち着く安心感がある。",
+    traits: ["いぶし銀", "体を張る", "頼られる存在", "安心感"]
+  },
+  tekkyu: {
+    name: "テッキュウ",
+    en: "Fish Stick",
+    emoji: "🎆",
+    image: "テッキュウ.PNG",
+    desc: "無口で目立たないけど、誰よりも仲間のことを考えて動く縁の下の力持ち。遠くからそっとサポートするのが得意で、プライベートでは場を盛り上げることに全力を注ぐ意外な一面も。口数は少なくても、背中で語るタイプ。",
+    traits: ["縁の下の力持ち", "無口だけど優しい", "仲間思い", "プライベートは盛り上げ役"]
+  },
+};
+
+let currentQ = -1;
+let scores = {};
+const app = document.getElementById('app');
+
+function initScores() {
+  scores = {};
+  Object.keys(results).forEach(k => scores[k] = 0);
+}
+
+function render() {
+  if (currentQ === -1) {
+    renderStart();
+  } else if (currentQ < questions.length) {
+    renderQuestion();
+  } else {
+    renderResult();
+  }
+}
+
+function renderStart() {
+  app.innerHTML = `
+    <div class="start-screen">
+      <img src="スタート絵.jpg" style="width:280px;display:block;margin:0 auto 20px;">
+      <p>10問の質問に答えて、<br>あなたにそっくりなオオモノシャケを診断！</p>
+      <button class="start-btn" onclick="startQuiz()">診断スタート！</button>
+    </div>
+  `;
+}
+
+function startQuiz() {
+  initScores();
+  currentQ = 0;
+  render();
+}
+
+function renderQuestion() {
+  const q = questions[currentQ];
+  const pct = (currentQ / questions.length) * 100;
+  app.innerHTML = `
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+    <div class="question-num">Q${currentQ + 1} / ${questions.length}</div>
+    <div class="question-text">${q.text}</div>
+    <div class="choices">
+      ${q.choices.map((c, i) => `
+        <button class="choice-btn" onclick="answer(${i})">${c.text}</button>
+      `).join('')}
+    </div>
+  `;
+}
+
+function answer(idx) {
+  const choice = questions[currentQ].choices[idx];
+  Object.entries(choice.scores).forEach(([k, v]) => {
+    scores[k] = (scores[k] || 0) + v;
+  });
+  currentQ++;
+  render();
+}
+
+function renderResult() {
+  const top = Object.entries(scores).sort((a, b) => b[1] - a[1])[0][0];
+  const r = results[top];
+  app.innerHTML = `
+    <div class="result-card">
+      <div id="result-capture" style="background:#fff;padding:8px;border-radius:12px;">
+        ${r.image
+          ? `<img src="${r.image}" style="width:200px;height:200px;object-fit:contain;animation:pop 0.5s ease;margin-bottom:16px;display:block;margin-left:auto;margin-right:auto">`
+          : `<span class="result-emoji">${r.emoji}</span>`
+        }
+        <div class="result-name">${r.name}</div>
+        <div class="result-en">${r.en}</div>
+        <div class="result-desc">${r.desc}</div>
+        <div class="result-traits">
+          ${r.traits.map(t => `<span class="trait-tag">${t}</span>`).join('')}
+        </div>
+      </div>
+      <div style="margin-top:24px;" class="result-actions">
+        <button class="retry-btn" onclick="retry()">もう一度診断する</button>
+<button class="x-btn" onclick="shareX('${r.name}')">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.259 5.63zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          Xでシェアする
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function shareX(name) {
+  const shareText = `私のオオモノシャケ診断結果は「${name}」でした！\n#オオモノシャケ診断 #サーモンラン\n${window.location.href}`;
+  const el = document.getElementById('result-capture');
+  html2canvas(el, { useCORS: true, backgroundColor: '#ffffff', scale: 2 }).then(async canvas => {
+    if (navigator.share) {
+      canvas.toBlob(async blob => {
+        const file = new File([blob], 'result.png', { type: 'image/png' });
+        try {
+          await navigator.share({ text: shareText, files: [file] });
+        } catch {
+          const encoded = encodeURIComponent(shareText);
+          window.open(`https://twitter.com/intent/tweet?text=${encoded}`, '_blank');
+        }
+      }, 'image/png');
+    } else {
+      const encoded = encodeURIComponent(shareText);
+      window.open(`https://twitter.com/intent/tweet?text=${encoded}`, '_blank');
+    }
+  });
+}
+
+function retry() {
+  currentQ = -1;
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
